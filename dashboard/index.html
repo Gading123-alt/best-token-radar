@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-Token Pulse — No Coin Yet. That's the Point.</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="masthead">
+  <div id="brand">
+    <div id="pulse-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div>
+      <h1>PRE-TOKEN <em>PULSE</em></h1>
+      <p id="slogan">No coin yet. That's the point.</p>
+    </div>
+  </div>
+  <div id="snapshot-meta"></div>
+</header>
+
+<section id="kpis"></section>
+
+<section id="model-strip">
+  <div id="model-formula">
+    <h2>How the radar prices a token that does not exist</h2>
+    <p class="formula">implied value = <b>TVL</b> × <b>category multiple</b> × <b>growth</b> × <b>age</b> × <b>chains</b></p>
+    <p class="model-note">
+      The category multiple is the <b>median market-cap / TVL of tokenised peers in the same
+      category</b>, computed from this snapshot — no hardcoded names, no vibes. Growth is the
+      7-day TVL change (clamped), age is how long the protocol has run while recording no
+      token, chains reward distribution. Protocols whose token already trades are
+      <b>excluded from the board</b> and used only as pricing peers.
+    </p>
+    <div id="multiples"></div>
+  </div>
+  <div id="top-signal"></div>
+</section>
+
+<section id="controls">
+  <label class="ctl search">
+    <span>Search</span>
+    <input id="f-search" type="search" placeholder="Protocol name…">
+  </label>
+  <label class="ctl">
+    <span>Category</span>
+    <select id="f-category"><option value="">All categories</option></select>
+  </label>
+  <label class="ctl">
+    <span>Chain</span>
+    <select id="f-chain"><option value="">All chains</option></select>
+  </label>
+  <label class="ctl">
+    <span>Sort by</span>
+    <select id="f-sort">
+      <option value="rank">Rank (implied value)</option>
+      <option value="score">Radar score</option>
+      <option value="tvl">TVL</option>
+      <option value="growth">7-day growth</option>
+      <option value="age">Age without a token</option>
+    </select>
+  </label>
+  <label class="ctl check">
+    <input id="f-watch" type="checkbox">
+    <span>Watchlist only ($50M+ floor)</span>
+  </label>
+  <label class="ctl check">
+    <input id="f-tier" type="checkbox">
+    <span>S/A tier only</span>
+  </label>
+  <div id="result-count"></div>
+</section>
+
+<main id="layout">
+  <section id="board-wrap">
+    <table id="board">
+      <thead>
+        <tr>
+          <th>#</th><th>Protocol</th><th>Category</th><th>TVL</th><th>7d</th>
+          <th>Age</th><th>Implied value</th><th>Radar</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="board-body"></tbody>
+    </table>
+    <p id="board-foot"></p>
+  </section>
+
+  <aside id="detail">
+    <div id="detail-empty">
+      <div class="detail-ghost">📡</div>
+      <p>Select any protocol to see its valuation breakdown and a concrete farm plan — what to do, what it costs, how long it takes.</p>
+    </div>
+    <div id="detail-body" class="hidden"></div>
+  </aside>
+</main>
+
+<footer>
+  <p>
+    Built from the sealed DefiLlama snapshot in this bounty. “Records no token” means the
+    snapshot carries no token for the protocol — not proof that none exists. Implied values
+    are this board's model claim, never a promise. Farming costs money and time; size
+    positions so a token that never comes is a lesson, not a loss.
+  </p>
+</footer>
+
+<script src="z-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
