@@ -1,118 +1,112 @@
-const R = window.RADAR;
+'use strict';
+const { rows, meta } = window.RADAR;
 const $ = (id) => document.getElementById(id);
-const money = (v) =>
-  v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" :
-  v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" :
-  v >= 1e3 ? "$" + (v / 1e3).toFixed(0) + "k" : "$" + v;
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (x) => x >= 1e9 ? '$' + (x / 1e9).toFixed(2) + 'B'
+  : x >= 1e6 ? '$' + (x / 1e6).toFixed(1) + 'M' : '$' + Math.round(x / 1e3) + 'K';
+const pct = (x) => x == null ? 'n/a' : (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
+let selected = rows[0];
 
-$("stats").innerHTML = [
-  [R.boardCount, "pre-token ranked"],
-  [R.watchlistCount, "watchlist floor covered"],
-  [R.preTokenCount, "pre-token in snapshot"],
-  [R.globalMultiple + "x", "global mcap / TVL"],
-].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+$('kpis').innerHTML = [
+  [rows.length, 'pre-token ranked'],
+  [meta.watchlist + '/' + meta.watchlist, 'watchlist covered'],
+  [money(meta.board_implied), 'implied launch value'],
+  [meta.tokenised, 'already tokenised, excluded'],
+].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
 
-$("method").innerHTML = `<div class="card"><h2>How the implied value is derived — no hardcoded names</h2>
-<p><code>implied = TVL × category multiple × growth × age × chain spread</code>, where the category multiple is the
-median market-cap / TVL of protocols in the same category whose token already trades (thin categories shrink toward the
-global ${R.globalMultiple}x). Growth uses the snapshot's 7-day TVL change, age rewards protocols that have run longest
-with no token recorded, and chain spread credits multi-chain reach. The board reaches below the
-${money(R.floorUsd)} watchlist floor: every watchlist protocol is included, and the rest of the board is the radar's own find.</p></div>`;
+$('method').innerHTML = `<b>How the price is built:</b> implied value = TVL × the category's median
+  market-cap/TVL of protocols whose token already trades (global median ${meta.global_ratio}x, thin
+  categories shrunk toward it) × 7-day momentum × years running with no token recorded × chain reach.
+  Snapshot ${meta.as_of}, watchlist floor ${money(meta.floor_usd)}. No name is hardcoded; change the
+  snapshot and the board reprices itself.`;
 
-const cats = [...new Set(R.rows.map((r) => r.category || "Other"))].sort();
-$("cat").innerHTML = `<option value="">All categories</option>` + cats.map((c) => `<option>${esc(c)}</option>`).join("");
-const chains = [...new Set(R.rows.flatMap((r) => r.chains))].sort();
-$("chain").innerHTML = `<option value="">All chains</option>` + chains.map((c) => `<option>${esc(c)}</option>`).join("");
-
-const ACTIONS = {
-  Lending: ["Supply a stablecoin or blue-chip asset and keep the position open; idle deposits that never borrow usually earn the weakest points",
-    "Borrow a small amount against the deposit and repay it in full once a week so the account shows both sides of the market"],
-  Dexs: ["Provide liquidity in one of the deepest pools rather than scattering across thin pairs, and leave it in place between rebalances",
-    "Route a few genuine swaps through the venue each week in sizes you would trade anyway; wash volume is the first thing sybil filters cut"],
-  "Risk Curators": ["Deposit into a curated vault and stay through at least one full reallocation cycle instead of hopping between curators for headline yield",
-    "Split the deposit across two vaults of the same curator so the account reads as a user of the curator, not of one pool"],
-  RWA: ["Complete any identity or eligibility step the product asks for before depositing; unverified wallets are usually excluded from distributions",
-    "Hold the yield-bearing position through a full distribution period and claim yield on-chain rather than letting it sit unclaimed"],
-  Yield: ["Deposit into the flagship strategy and compound rewards back into the same position instead of withdrawing them weekly",
-    "Keep a second, smaller position in a different strategy so activity is not a single deposit-and-forget trace"],
-  Derivatives: ["Trade small, real size with defined risk; open interest held over days counts for more than intraday churn in most points programmes",
-    "Provide margin or liquidity to the venue's insurance or market-making pool if it offers one, and keep it there between trades"],
+const fill = (id, values, label) => {
+  $(id).innerHTML = `<option value="">${label}</option>` +
+    [...new Set(values)].sort().map((v) => `<option>${v}</option>`).join('');
 };
-const GENERIC = ["Use the product's core action with real size on its main chain, and repeat it on a weekly cadence rather than in one burst",
-  "Keep funds in the protocol between sessions; snapshot-style distributions reward balances that were present for weeks, not minutes"];
+fill('cat', rows.map((r) => r.category), 'All categories');
+fill('chain', rows.flatMap((r) => r.chains), 'All chains');
 
-function farmPlan(r) {
-  const tier = r.tvl_usd >= 5e8 ? 2500 : r.tvl_usd >= 1e8 ? 1000 : r.tvl_usd >= 25e6 ? 400 : 150;
-  const a = ACTIONS[r.category] || GENERIC;
-  return [
-    `Start on ${r.chains[0] || "its main chain"}: bridge or buy roughly $${tier} of the asset ${r.name} takes as its main deposit, plus a small gas buffer you never spend.`,
-    `${a[0]} on ${r.name}; budget about $${tier} and one hour for the first session.`,
-    `${a[1]}; set a weekly 15-minute reminder so the cadence survives busy weeks.`,
-    `Stay for 8 to 12 weeks and log every deposit, claim and vote with dates; if ${r.name} opens a points or testnet programme, enrol the same wallet on day one.`,
-    `Watch the exit signals: a governance forum, a foundation hire or a points dashboard usually precedes a launch by one quarter, so check monthly and raise size only then.`,
-  ];
-}
-
-let selected = R.rows[0]?.slug;
-function ageYears(r) {
-  if (!r.listed_at) return 1;
-  return Math.max(0, (new Date(R.asOf) - new Date(r.listed_at)) / (365.25 * 864e5));
-}
-function visible() {
-  const q = $("q").value.toLowerCase();
-  const cat = $("cat").value, chain = $("chain").value, watch = $("watchOnly").checked;
-  let rows = R.rows.filter((r) =>
-    (!watch || r.watchlist) &&
-    (!cat || (r.category || "Other") === cat) &&
-    (!chain || r.chains.includes(chain)) &&
-    (!q || (r.name + " " + (r.category || "") + " " + r.chains.join(" ")).toLowerCase().includes(q)));
-  const sort = $("sort").value;
-  if (sort === "tvl") rows = [...rows].sort((a, b) => b.tvl_usd - a.tvl_usd);
-  if (sort === "growth") rows = [...rows].sort((a, b) => (b.change_7d ?? -99) - (a.change_7d ?? -99));
-  if (sort === "age") rows = [...rows].sort((a, b) => ageYears(b) - ageYears(a));
-  return rows;
-}
-function render() {
-  const rows = visible();
-  const top = R.rows[0]?.implied_value_usd || 1;
-  $("rows").innerHTML = rows.map((r) => `<tr data-slug="${esc(r.slug)}" class="${r.slug === selected ? "sel" : ""}">
-    <td class="rank">${r.rank}</td>
-    <td><span class="pname">${esc(r.name)}</span>${r.watchlist ? '<span class="badge floor">watchlist</span>' : '<span class="badge">below floor</span>'}
-      <div class="psub">${esc(r.chains.slice(0, 3).join(" · "))}${r.chains.length > 3 ? " +" + (r.chains.length - 3) : ""}</div></td>
-    <td>${esc(r.category || "Other")}</td>
-    <td class="num">${money(r.tvl_usd)}</td>
-    <td class="num ${r.change_7d == null ? "" : r.change_7d >= 0 ? "pos" : "neg"}">${r.change_7d == null ? "—" : (r.change_7d >= 0 ? "+" : "") + r.change_7d.toFixed(1) + "%"}</td>
-    <td class="num">${r.model.multiple.toFixed(2)}x</td>
-    <td class="num"><span class="implied">${money(r.implied_value_usd)}</span>
-      <div class="bar"><i style="width:${Math.max(2, (r.implied_value_usd / top) * 100)}%"></i></div></td>
-    <td>›</td></tr>`).join("");
-  $("count").textContent = `${rows.length} protocols shown · snapshot ${R.asOf} · click a row for its model breakdown and farm plan`;
-  for (const tr of document.querySelectorAll("#rows tr")) {
-    tr.addEventListener("click", () => { selected = tr.dataset.slug; render(); });
+function drawScatter(list) {
+  const c = $('scatter'), g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#1d4356'; g.fillStyle = '#9fc3bd'; g.font = '13px sans-serif';
+  for (let i = 1; i < 5; i++) {
+    g.beginPath(); g.moveTo(60, i * 44); g.lineTo(c.width - 20, i * 44); g.stroke();
+    g.beginPath(); g.moveTo(60 + i * 270, 12); g.lineTo(60 + i * 270, 202); g.stroke();
   }
-  renderDetail();
+  g.fillText('implied value ↑', 64, 24); g.fillText('TVL →', c.width - 90, 220);
+  const lx = (v) => 60 + (Math.log10(Math.max(v, 1e6)) - 6) / 3.6 * (c.width - 100);
+  const ly = (v) => 202 - (Math.log10(Math.max(v, 1e6)) - 6) / 3.6 * 178;
+  for (const r of list) {
+    g.beginPath();
+    g.arc(lx(r.tvl_usd), ly(r.implied_value_usd), r.watchlist ? 6 : 4, 0, 7);
+    g.fillStyle = r.watchlist ? '#ffc857' : '#2ee6a8'; g.globalAlpha = 0.82; g.fill();
+    g.globalAlpha = 1;
+    if (r.rank <= 5) { g.fillStyle = '#e8f4f1'; g.fillText(r.name, lx(r.tvl_usd) + 9, ly(r.implied_value_usd) + 4); }
+  }
 }
-function renderDetail() {
-  const r = R.rows.find((x) => x.slug === selected) || R.rows[0];
-  if (!r) return;
-  const cat = R.categoryStats[r.category || "Other"];
-  $("detail").innerHTML = `
-    <h2>#${r.rank} ${esc(r.name)}</h2>
-    <div class="meta">${esc(r.category || "Other")} · ${esc(r.chains.join(", "))} · records no token in the snapshot${r.watchlist ? " · on the watchlist floor" : " · found below the floor"}</div>
-    <div class="formula">${money(r.tvl_usd)} TVL × ${r.model.multiple}x multiple × ${r.model.growth_factor} growth × ${r.model.age_factor} age × ${r.model.chain_factor} chains = ${money(r.implied_value_usd)}</div>
-    <dl class="kv">
-      <dt>Implied launch value</dt><dd><b>${money(r.implied_value_usd)}</b></dd>
-      <dt>TVL</dt><dd>${money(r.tvl_usd)}</dd>
-      <dt>7-day TVL change</dt><dd>${r.change_7d == null ? "not reported" : r.change_7d.toFixed(2) + "%"}</dd>
-      <dt>Tracked since</dt><dd>${r.listed_at || "not reported"} (${ageYears(r).toFixed(1)}y without a token)</dd>
-      <dt>Category calibration</dt><dd>${cat ? `${cat.n} trading peers, ${cat.multiple.toFixed(2)}x median` : "global median"}</dd>
-    </dl>
-    <h3>Farm plan — concrete steps, cost and time</h3>
-    <ol>${farmPlan(r).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`;
+
+function detail(r) {
+  selected = r;
+  document.querySelectorAll('tbody tr').forEach((tr) =>
+    tr.classList.toggle('sel', tr.dataset.slug === r.slug));
+  $('detail').innerHTML = `
+    <div class="slug">RANK #${r.rank} · ${r.category}${r.watchlist ? ' · WATCHLIST' : ''}</div>
+    <h2>${r.name}</h2>
+    <div class="big">${money(r.implied_value_usd)}</div>
+    <div>implied launch value if the record held</div>
+    <p class="thesis">${r.thesis}</p>
+    <div class="facts">
+      <div class="fact"><span>TVL</span><b>${money(r.tvl_usd)}</b></div>
+      <div class="fact"><span>7-day TVL</span><b class="${(r.change_7d ?? 0) >= 0 ? 'up' : 'down'}">${pct(r.change_7d)}</b></div>
+      <div class="fact"><span>Peer multiple</span><b>${r.peer_ratio}x TVL</b></div>
+      <div class="fact"><span>No token recorded for</span><b>${r.age_years} years</b></div>
+      <div class="fact"><span>Chains</span><b>${r.chains.length}</b></div>
+      <div class="fact"><span>Confidence</span><b>${r.confidence}/100</b></div>
+      <div class="fact"><span>Implied / TVL</span><b>${(r.implied_value_usd / r.tvl_usd).toFixed(2)}x</b></div>
+      <div class="fact"><span>Listed since</span><b>${r.listed_at || 'unreported'}</b></div>
+    </div>
+    <h3>Chains</h3><div>${r.chains.map((c) => `<span class="tag">${c}</span>`).join('')}</div>
+    <h3>Risk flags</h3><div>${r.risks.length
+      ? r.risks.map((x) => `<span class="tag risk">${x}</span>`).join('')
+      : '<span class="tag">no red flag in snapshot</span>'}</div>
+    <h3>Farm plan — concrete steps, costed</h3>
+    <ol class="farm">${r.farm_steps.map((s) => `<li>${s}</li>`).join('')}</ol>`;
 }
-$("trading").innerHTML = R.trading.map((t) =>
-  `<span class="chip">${esc(t.name)} <b>${esc(t.symbol || "")}</b> · mcap ${money(t.mcap_usd)} · ${t.multiple}x TVL</span>`).join("");
-$("source").textContent = `Snapshot as of ${R.asOf}: ${R.protocolCount} protocols at or above $5M TVL, ${R.preTokenCount} recording no token and not a wrapped/staked product of a traded token.`;
-for (const id of ["q", "cat", "chain", "watchOnly", "sort"]) $(id).addEventListener("input", render);
+
+function render() {
+  const q = $('q').value.toLowerCase(), cat = $('cat').value, chain = $('chain').value;
+  let list = rows.filter((r) =>
+    (!q || (r.name + ' ' + r.slug + ' ' + r.chains.join(' ')).toLowerCase().includes(q)) &&
+    (!cat || r.category === cat) && (!chain || r.chains.includes(chain)) &&
+    (!$('watchOnly').checked || r.watchlist) &&
+    (!$('risingOnly').checked || (r.change_7d ?? -99) > 0));
+  const key = $('sort').value;
+  const by = { rank: (a, b) => a.rank - b.rank, tvl: (a, b) => b.tvl_usd - a.tvl_usd,
+    change: (a, b) => (b.change_7d ?? -99) - (a.change_7d ?? -99),
+    confidence: (a, b) => b.confidence - a.confidence, age: (a, b) => b.age_years - a.age_years };
+  list = [...list].sort(by[key]);
+  $('count').textContent = list.length + ' shown';
+  $('rows').innerHTML = list.slice(0, 60).map((r) => `<tr data-slug="${r.slug}">
+    <td class="rank">${r.rank}</td>
+    <td><span class="name">${r.name}</span>${r.watchlist ? '<span class="badge">WATCHLIST</span>' : ''}
+      <div class="slug">${r.slug} · ${r.chains.slice(0, 3).join(', ')}</div></td>
+    <td>${r.category}</td><td>${money(r.tvl_usd)}</td>
+    <td class="${(r.change_7d ?? 0) >= 0 ? 'up' : 'down'}">${pct(r.change_7d)}</td>
+    <td>${r.peer_ratio}x</td><td class="value">${money(r.implied_value_usd)}</td>
+    <td><div class="bar"><i style="width:${r.confidence}%"></i></div>${r.confidence}</td>
+    <td>${r.risks.slice(0, 2).map((x) => `<span class="tag risk">${x}</span>`).join('') ||
+      '<span class="tag">clean</span>'}</td></tr>`).join('');
+  document.querySelectorAll('tbody tr').forEach((tr) =>
+    tr.onclick = () => detail(rows.find((r) => r.slug === tr.dataset.slug)));
+  drawScatter(list);
+  if (selected) detail(selected);
+}
+for (const id of ['q', 'cat', 'chain', 'watchOnly', 'risingOnly', 'sort'])
+  $(id).addEventListener('input', render);
+
+// Screenshot states: #detail opens rank 2, #filtered shows rising watchlist names.
+if (location.hash === '#detail') selected = rows[1] || rows[0];
+if (location.hash === '#filtered') { $('watchOnly').checked = true; $('risingOnly').checked = true; }
+if (location.hash === '#curators') { $('cat').value = 'Risk Curators'; $('sort').value = 'confidence'; }
 render();
