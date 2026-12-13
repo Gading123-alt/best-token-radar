@@ -3,13 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar — pre-token protocols ranked by implied value</title>
+<title>Token Launch Radar — pre-token protocols ranked by implied value</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
-<script src="../data.js"></script>
+<header class="top">
+  <div class="brand">
+    <div class="pulse" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div>
+      <h1>Token Launch Radar</h1>
+      <p class="sub">Protocols that record no token yet, ranked by what a launch could be worth — and exactly how to farm each one.</p>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section class="method" id="method"></section>
+
+<div class="controls">
+  <input id="q" type="search" placeholder="Search protocol, category or chain…" aria-label="Search">
+  <select id="cat" aria-label="Category"></select>
+  <select id="chain" aria-label="Chain"></select>
+  <label class="toggle"><input type="checkbox" id="watchOnly"> Watchlist floor only</label>
+  <select id="sort" aria-label="Sort">
+    <option value="rank">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7d growth</option>
+    <option value="age">Sort: longest without token</option>
+  </select>
+</div>
+
+<main class="layout">
+  <section class="board-wrap">
+    <table class="board">
+      <thead><tr>
+        <th>#</th><th>Protocol</th><th>Category</th><th class="num">TVL</th>
+        <th class="num">7d</th><th class="num">Multiple</th><th class="num">Implied value</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="foot" id="count"></p>
+  </section>
+  <aside class="detail" id="detail"></aside>
+</main>
+
+<section class="trading">
+  <h2>Already trading — the calibration set</h2>
+  <p>These protocols already have a token, so they are not farm targets. Their market-cap / TVL multiples are what the model above is calibrated on, category by category.</p>
+  <div class="chips" id="trading"></div>
+</section>
+
+<footer>
+  <p id="source"></p>
+  <p>Implied value is this board's own claim, derived only from the snapshot figures shown. A protocol recording no token in the snapshot may still have one elsewhere; farm with money you can leave in place for a quarter.</p>
+</footer>
+<script src="data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
