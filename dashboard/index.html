@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farm Before Launch — token launch radar</title>
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<header>
+  <div>
+    <h1>FARM BEFORE LAUNCH</h1>
+    <p class="sub">Price the unpriced. Farm it before the token exists. <span id="asof"></span></p>
+  </div>
+  <div id="backtest" class="backtest"></div>
+</header>
+<section class="controls">
+  <input id="q" type="search" placeholder="Filter by name, category or chain…">
+  <select id="cat"><option value="">All categories</option></select>
+  <label><input id="watch" type="checkbox"> Watchlist only (40)</label>
+  <select id="sort">
+    <option value="rank">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7d growth</option>
+    <option value="multiple">Sort: peer multiple</option>
+  </select>
+</section>
+<main>
+  <table id="board"><thead><tr>
+    <th>#</th><th>Protocol</th><th>Category</th><th>TVL</th><th>7d</th>
+    <th>Peer ×</th><th>Implied value</th><th></th>
+  </tr></thead><tbody></tbody></table>
+  <aside id="detail"></aside>
+</main>
+<footer>Implied value is this board's own claim, never make.fun's. A protocol
+"records no token" in the snapshot — that is not proof it has none. Farm steps
+are a plan, not financial advice; points programmes can change or never pay.</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body></html>

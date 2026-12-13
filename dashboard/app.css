@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#eaf2ff;
+ background:radial-gradient(1200px 600px at 80% -10%,#1d4a6b,#07182b 60%),#07182b}
+header{display:flex;justify-content:space-between;gap:24px;padding:26px 34px 8px;align-items:start}
+h1{margin:0;font-size:44px;letter-spacing:2px;color:#ffd98a;text-shadow:0 2px 18px rgba(255,180,60,.35)}
+.sub{margin:6px 0 0;font-size:18px;color:#bcd6f2}
+.backtest{background:rgba(10,38,62,.85);border:1px solid rgba(255,217,138,.55);border-radius:14px;
+ padding:14px 18px;font-size:15px;line-height:1.5;min-width:340px}
+.backtest b{color:#ffd98a;font-size:19px}
+.controls{display:flex;gap:14px;flex-wrap:wrap;padding:16px 34px;align-items:center}
+.controls input[type=search],.controls select{background:#0a263e;color:#eaf2ff;
+ border:1px solid #2a5c82;border-radius:10px;padding:10px 14px;font-size:16px;font-family:inherit}
+.controls input[type=search]{min-width:340px}
+main{display:grid;grid-template-columns:1fr 430px;gap:20px;padding:0 34px 20px;align-items:start}
+table{width:100%;border-collapse:collapse;background:rgba(8,30,50,.82);border-radius:14px;overflow:hidden}
+th{text-align:left;padding:12px 14px;color:#ffd98a;border-bottom:2px solid rgba(255,217,138,.4);font-size:15px}
+td{padding:10px 14px;border-bottom:1px solid rgba(140,190,235,.16);font-size:16px}
+tr.row{cursor:pointer}tr.row:hover{background:rgba(40,100,150,.35)}
+tr.sel{background:rgba(255,190,80,.16)}
+.rank{font-weight:bold;color:#ffd98a}.name{font-weight:bold}
+.badge{background:#ffd98a;color:#3a2408;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:bold}
+.up{color:#7fe08a}.down{color:#ff9a8a}.val{font-weight:bold;color:#ffe9b0}
+.bar{height:8px;background:#123a56;border-radius:4px;margin-top:5px}
+.bar i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#ff8a3c,#ffd23c)}
+#detail{background:rgba(10,38,62,.9);border:1px solid rgba(255,217,138,.5);border-radius:14px;
+ padding:20px 22px;position:sticky;top:16px;line-height:1.55}
+#detail h2{margin:0 0 4px;color:#ffd98a;font-size:28px}
+#detail .big{font-size:34px;font-weight:bold;color:#ffe9b0}
+#detail ol{padding-left:20px}#detail li{margin:8px 0}
+.formula{background:#07182b;border-radius:10px;padding:12px 14px;font-size:14.5px;color:#bcd6f2}
+footer{padding:0 34px 28px;color:#8fb2d4;font-size:14px;max-width:1100px;line-height:1.5}
